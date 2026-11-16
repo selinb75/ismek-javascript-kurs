@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bölüm 10 - DOM'da Seçme, Okuma ve Değiştirme</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+/* Bu bölüme özel stiller. Koyu tema, gövdeye eklenen "koyu" sınıfıyla devreye girer:
+   sınıf yokken :root değerleri, sınıf varken body üzerindeki değerler geçerli olur. */
+body.koyu {
+  --bg: #1c1c1d; --panel: #18202b; --ink: #e6edf6; --muted: #9fb0c4;
+  --accent: #7aa7ff; --line: #2b3646;
+}
+body.koyu .output { background: #141c26; }
+body.koyu th { background: #141c26; }
+body.koyu button.ghost { background: #18202b; }
+body.koyu input, body.koyu select { background: #18202b; color: #e6edf6; }
+
+/* Ürün kartı: DOM'dan üretilen kutuların görünümü tamamen sınıflarla yönetilir. */
+.urun-kart { background: #f7f9fd; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+body.koyu .urun-kart { background: #141c26; }
+.urun-kart .baslik { font-weight: 600; }
+.urun-kart .fiyat { color: var(--accent); font-weight: 700; }
+.urun-kart.ucuz { border-left: 4px solid var(--ok); }
+.urun-kart.pahali { border-left: 4px solid var(--warn); }
+.urun-kart .durum.stokta { color: var(--ok); }
+.urun-kart .durum.tukendi { color: var(--warn); }
+.urun-kart button { padding: 4px 10px; margin-top: 8px; }
+</style>
+<script>
+// DİKKAT: bu betik <head> içinde çalışır; gövde (body) daha kurulmadığı için
+// şu anda hiçbir panele erişemeyiz (document.body bu anda null'dur).
+// DOMContentLoaded olayı ise HTML ağacı tamamen kurulunca bir kez tetiklenir.
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("dom-bilgi").textContent =
+    "DOMContentLoaded tetiklendi: ağaç hazır, paneller artık güvenle çalışabilir.";
+});
+</script>
+</head>
+<body>
+<header>
+  <h1>Bölüm 10 - DOM'da Seçme, Okuma ve Değiştirme</h1>
+  <p>Sayfadaki her kutu bir DOM düğümüdür. Sıra hep aynıdır: önce SEÇ (getElementById, querySelector),
+  sonra OKU (textContent, value, getAttribute), gerekirse DEĞİŞTİR (createElement, append, remove,
+  classList, style). F12 konsolu ile sayfa içi log paneli aynı mesajları gösterir.</p>
+  <div class="output" id="dom-bilgi">DOMContentLoaded bekleniyor...</div>
+</header>
+
+<main>
+  <!-- PANEL 1: document ve window okuma -->
+  <section class="panel">
+    <h2>1. document ve window: sayfanın iki kökü</h2>
+    <button id="bilgi-btn">Sayfayı incele</button>
+    <div class="output" id="bilgi-cikti">Düğmeye bas: okunan değerler burada görünecek.</div>
+    <p class="note">window tarayıcı penceresidir (genişlik, konum, zamanlayıcılar onda durur);
+    document ise pencerenin içindeki sayfa ağacıdır. Ağacın kökü documentElement (html),
+    gövdesi document.body'dir.</p>
+  </section>
+
+  <!-- PANEL 2: canlı saat + selamlama -->
+  <section class="panel">
+    <h2>2. Canlı saat ve günaydın mesajı</h2>
+    <button id="saat-baslat">Saati başlat</button>
+    <button id="saat-durdur" class="ghost">Durdur</button>
+    <div class="output" id="saat-cikti">Saat henüz başlamadı.</div>
+    <div class="output" id="selam-cikti">Selamlama mesajı burada görünecek.</div>
+    <p class="note">setInterval aynı işi her 1000 milisaniyede bir yineler; clearInterval ise durdurur.
+    Zamanlayıcıların ayrıntılı hikâyesi Bölüm 13'te (asenkron JavaScript) anlatılacak.</p>
+  </section>
+
+  <!-- PANEL 3: diziden tablo üretme -->
+  <section class="panel">
+    <h2>3. Diziden tablo üretme</h2>
+    <button id="tablo-btn">Tabloyu üret</button>
+    <table id="kitap-tablosu">
+      <thead>
+        <tr><th>Kitap</th><th>Yazar</th><th>Yıl</th></tr>
+      </thead>
+      <tbody id="tablo-govde"></tbody>
+    </table>
+    <p class="note">Satırlar HTML metni olarak değil, createElement ile düğüm düğüm kurulur.
+    Böylece yazar adındaki &lt; veya &amp; gibi karakterler bozulmaz, kod enjeksiyonu da mümkün olmaz.</p>
+  </section>
+
+  <!-- PANEL 4: ürün kartı üretici -->
+  <section class="panel">
+    <h2>4. Ürün kartı üretici</h2>
+    <button id="kart-btn">Kartları üret</button>
+    <button id="kart-temizle" class="ghost">Tümünü temizle</button>
+    <div id="kart-alani"></div>
+    <p class="note">Her kart kendi "Sil" düğmesini taşır; düğme kartın kendisini ağaçtan çıkarır
+    (remove). Olayların ayrıntısı Bölüm 11'de.</p>
+  </section>
+
+  <!-- PANEL 5: tema değiştirici -->
+  <section class="panel">
+    <h2>5. Tema değiştirici</h2>
+    <button id="tema-btn">Koyu temaya geç</button>
+    <div class="output" id="tema-cikti">Tema: açık</div>
+    <p class="note">Sayfa yeniden yüklenmez; yalnızca body'nin sınıf listesine "koyu" eklenir/çıkarılır.
+    Renkler CSS değişkenleriyle tanımlandığı için tek sınıf tüm sayfayı değiştirir.</p>
+  </section>
+
+  <!-- PANEL 6: textContent ve innerHTML karşılaştırması -->
+  <section class="panel">
+    <h2>6. textContent mu, innerHTML mı?</h2>
+    <button id="karsilastir-btn">Karşılaştır</button>
+    <div class="output" id="guvenli-cikti">textContent sonucu burada.</div>
+    <div class="output" id="riskli-cikti">innerHTML sonucu burada.</div>
+    <p class="note">Aynı metin iki farklı özelliğe yazılır: textContent metni olduğu gibi yazar,
+    innerHTML metni HTML kodu sayar. Kullanıcıdan gelen metin asla innerHTML'e verilmez.</p>
+  </section>
+
+  <!-- PANEL 7: konsol paneli -->
+  <section class="panel">
+    <h2>7. Konsol paneli</h2>
+    <div class="log" id="log-alani"></div>
+    <p class="note">Tüm paneller buraya da yazar; sınıfta projeksiyonda bu panel okunur.</p>
+  </section>
+</main>
+
+<footer>Bölüm 10 - künye 1.3 (DOM manipülasyonu) · sıradaki bölüm: olaylar ve formlar</footer>
+
+<script>
+// ---------- Konsol paneli ----------
+// log(): hem sayfaya hem gerçek konsola yazan küçük yardımcı fonksiyon (bölüm 01'den beri aynı).
+function log(mesaj) {
+  const alan = document.getElementById("log-alani");
+  alan.innerHTML = "<div>" + mesaj + "</div>" + alan.innerHTML; // yeni satırı üste ekle
+  console.log(mesaj); // aynı mesaj gerçek konsola da gider
+}
+
+// ---------- PANEL 1: document ve window ----------
+// document.body.children yalnızca ELEMENT çocukları sayar (metin düğümleri sayılmaz).
+document.getElementById("bilgi-btn").addEventListener("click", () => {
+  const kokEtiketi = document.documentElement.tagName;      // "HTML"
+  const govdeEtiketi = document.body.tagName;               // "BODY"
+  const govdeCocukSayisi = document.body.children.length;   // main, header, footer gibi elementler
+  const ozet = `başlık: "${document.title}" · kök etiketi: ${kokEtiketi.toLowerCase()} · `
+    + `gövde etiketi: ${govdeEtiketi.toLowerCase()} · gövde çocuk sayısı: ${govdeCocukSayisi} · `
+    + `pencere genişliği: ${window.innerWidth}px`;
+  document.getElementById("bilgi-cikti").textContent = ozet;
+  log("Sayfa incelendi -> " + ozet);
+});
+
+// ---------- PANEL 2: canlı saat ----------
+let saatZamanlayici = null; // çalışan zamanlayıcının kimliği; durdurmak için saklamak zorundayız
+
+function saatiGuncelle() {
+  const simdi = new Date();
+  const saatMetni = simdi.toLocaleTimeString("tr-TR"); // 09:41:07 gibi (Bölüm 09 konusu)
+  document.getElementById("saat-cikti").textContent = saatMetni;
+
+  // Saate göre selam seç: 00-11 günaydın, 12-17 iyi günler, gerisi iyi akşamlar.
+  const sSaat = simdi.getHours();
+  let selam = "İyi akşamlar";
+  if (sSaat < 12) { selam = "Günaydın"; }
+  else if (sSaat < 18) { selam = "İyi günler"; }
+  document.getElementById("selam-cikti").textContent = `${selam}! Saat ${saatMetni}, iyi çalışmalar.`;
+}
+
+function saatiBaslat() {
+  if (saatZamanlayici !== null) { log("Saat zaten çalışıyor."); return; }
+  saatiGuncelle();                                     // ilk değeri bir saniye beklemeden yaz
+  saatZamanlayici = setInterval(saatiGuncelle, 1000);  // her 1000 ms'de bir tekrar çalıştır
+  log("Saat başladı: ekran her saniye güncellenecek.");
+}
+
+function saatiDurdur() {
+  if (saatZamanlayici === null) { log("Durdurulacak çalışan saat yok."); return; }
+  clearInterval(saatZamanlayici); // zamanlayıcıyı iptal et
+  saatZamanlayici = null;
+  log("Saat durduruldu.");
+}
+
+document.getElementById("saat-baslat").addEventListener("click", saatiBaslat);
+document.getElementById("saat-durdur").addEventListener("click", saatiDurdur);
+
+// ---------- PANEL 3: diziden tablo ----------
+const kitaplar = [
+  { baslik: "Suç ve Ceza", yazar: "Dostoyevski", yil: 1866 },
+  { baslik: "Kürk Mantolu Madonna", yazar: "Sabahattin Ali", yil: 1943 },
+  { baslik: "Tutunamayanlar", yazar: "Oğuz Atay", yil: 1971 },
+  { baslik: "İnce Memed", yazar: "Yaşar Kemal", yil: 1955 }
+];
+
+function tabloyuUret() {
+  const govde = document.getElementById("tablo-govde"); // <tbody> düğümü
+  govde.textContent = ""; // boş metin yazmak tüm çocukları siler; tabloyu baştan kuruyoruz
+
+  kitaplar.forEach((kitap) => {
+    const satir = document.createElement("tr"); // önce boş bir satır düğümü
+
+    const baslikHucresi = document.createElement("td");
+    baslikHucresi.textContent = kitap.baslik; // textContent: metni HTML olarak yorumlamaz
+    satir.append(baslikHucresi);              // hücreyi satıra ekle
+
+    const yazarHucresi = document.createElement("td");
+    yazarHucresi.textContent = kitap.yazar;
+    satir.append(yazarHucresi);
+
+    const yilHucresi = document.createElement("td");
+    yilHucresi.textContent = kitap.yil; // sayı yazılırken otomatik metne çevrilir
+    satir.append(yilHucresi);
+
+    govde.append(satir); // satır ancak şimdi gerçekten sayfada
+  });
+
+  // İki farklı sayım: querySelectorAll tüm belgede arayabilir, children ise yalnız çocuklara bakar.
+  const satirSayisi = document.querySelectorAll("#kitap-tablosu tbody tr").length;
+  const cocukSayisi = govde.children.length;
+  log(`Tablo üretildi: ${satirSayisi} satır (children sayımı: ${cocukSayisi}, kaynak dizi: ${kitaplar.length}).`);
+}
+
+document.getElementById("tablo-btn").addEventListener("click", tabloyuUret);
+
+// ---------- PANEL 4: ürün kartı üretici ----------
+const urunler = [
+  { ad: "Mekanik Klavye", fiyat: 1450, stokta: true },
+  { ad: "Kablosuz Fare", fiyat: 620, stokta: true },
+  { ad: "27 inç Monitör", fiyat: 7900, stokta: false },
+  { ad: "USB-C Çoklayıcı", fiyat: 480, stokta: true }
+];
+
+function kartlariUret() {
+  const alan = document.getElementById("kart-alani");
+  alan.textContent = ""; // önceki kartları temizle (yeniden üretimde çift kart olmasın)
+
+  urunler.forEach((urun) => {
+    const kart = document.createElement("div");
+    kart.className = "urun-kart"; // className sınıf metninin TAMAMINI atar
+
+    // classList sınıf sınıf çalışır: toggle ikinci parametre true ise ekler, false ise çıkarır.
+    kart.classList.toggle("ucuz", urun.fiyat < 1000);
+    kart.classList.toggle("pahali", urun.fiyat >= 1000);
+
+    const baslik = document.createElement("div");
+    baslik.className = "baslik";
+    baslik.textContent = urun.ad;
+
+    const fiyat = document.createElement("div");
+    fiyat.className = "fiyat";
+    fiyat.textContent = urun.fiyat.toLocaleString("tr-TR") + " TL"; // para biçimi (Bölüm 09)
+
+    const durum = document.createElement("div");
+    durum.className = "durum " + (urun.stokta ? "stokta" : "tukendi"); // tek atamada iki sınıf
+    durum.textContent = urun.stokta ? "Stokta var" : "Tükendi";
+
+    if (!urun.stokta) {
+      kart.style.opacity = "0.65"; // stokta olmayan kart soluk görünsün (opacity birimsizdir)
+    }
+
+    const silDugmesi = document.createElement("button");
+    silDugmesi.className = "ghost";
+    silDugmesi.textContent = "Sil";
+    silDugmesi.addEventListener("click", () => {
+      kart.remove(); // düğümü ağaçtan tamamen çıkarır (olay ayrıntısı Bölüm 11)
+      log(`Kart silindi: ${urun.ad}`);
+    });
+
+    kart.append(baslik, fiyat, durum, silDugmesi); // append birden çok düğümü sırayla ekler
+    alan.append(kart);
+  });
+
+  const kartSayisi = document.querySelectorAll("#kart-alani .urun-kart").length;
+  log(`Ürün kartları üretildi: ${kartSayisi} kart (kaynak dizi: ${urunler.length}).`);
+}
+
+document.getElementById("kart-btn").addEventListener("click", kartlariUret);
+document.getElementById("kart-temizle").addEventListener("click", () => {
+  const kartSayisi = document.querySelectorAll("#kart-alani .urun-kart").length;
+  document.getElementById("kart-alani").textContent = "";
+  log(`Tüm kartlar silindi (${kartSayisi} kart).`);
+});
+
+// ---------- PANEL 5: tema değiştirici ----------
+const temaDugmesi = document.getElementById("tema-btn");
+
+temaDugmesi.addEventListener("click", () => {
+  document.body.classList.toggle("koyu"); // sınıf yoksa ekler, varsa çıkarır
+  const koyuMu = document.body.classList.contains("koyu");
+  document.getElementById("tema-cikti").textContent = "Tema: " + (koyuMu ? "koyu" : "açık");
+  temaDugmesi.textContent = koyuMu ? "Açık temaya geç" : "Koyu temaya geç";
+  log(`Tema değişti: ${koyuMu ? "koyu" : "açık"} · body sınıf metni: "${document.body.className}"`);
+});
+
+// ---------- PANEL 6: textContent ve innerHTML ----------
+function karsilastir() {
+  // Kullanıcıdan gelmiş gibi davranan metin: içinde etiket var.
+  // Dikkat: bu dizge içindeki "<\/script>" kaçışlı yazılır; yoksa HTML ayrıştırıcısı
+  // içinde bulunduğumuz betiği burada bitirir.
+  const kullaniciMetni = "<b>kalın</b> yazı ve <script>alert('çalışmam')<\/script> denemesi";
+
+  const guvenliAlan = document.getElementById("guvenli-cikti");
+  const riskliAlan = document.getElementById("riskli-cikti");
+
+  guvenliAlan.textContent = "textContent -> " + kullaniciMetni; // etiketler görünen metin olur
+  riskliAlan.innerHTML = "innerHTML -> " + kullaniciMetni;      // etiketler HTML olarak yorumlanır
+
+  log("textContent okuması: " + guvenliAlan.textContent);
+  log("innerHTML okuması: " + riskliAlan.innerHTML);
+  log("Not: innerHTML ile eklenen betik etiketi çalışmaz; yine de kullanıcı metni oraya verilmez.");
+}
+
+document.getElementById("karsilastir-btn").addEventListener("click", karsilastir);
+
+log("Sayfa hazır. Panel sırası: sayfa incele -> saat -> tablo -> kartlar -> tema -> karşılaştırma.");
+</script>
+</body>
+</html>

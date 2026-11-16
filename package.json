@@ -1,0 +1,23 @@
+
+{
+  "name": "js",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "uyg1.js",
+  "scripts": {
+    "start": "node uyg1.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/selinb75/js.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/selinb75/js/issues"
+  },
+  "homepage": "https://github.com/selinb75/js#readme",
+  "description": "",
+  "devDependencies": {}
+}
