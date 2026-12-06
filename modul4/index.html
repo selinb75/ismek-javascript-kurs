@@ -1,0 +1,47 @@
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Hava Panosu</title>
+  <!-- SIRA ÖNEMLİ: Plotly, danfo'dan ÖNCE yüklenmeli -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/danfojs@1.1.2/lib/bundle.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px; font-size: 18px; }
+    h1 { font-size: 26px; margin-bottom: 4px; }
+    .kucuk { color: #666; font-size: 15px; }
+    select, button { font-size: 18px; padding: 6px 10px; margin-right: 8px; cursor: pointer; }
+    .kartlar { display: flex; gap: 12px; margin-top: 16px; }
+    .kart { flex: 1; border: 2px solid #ddd; border-radius: 10px; padding: 10px 14px; }
+    .buyuk { font-size: 22px; font-weight: bold; }
+    table { border-collapse: collapse; width: 100%; margin-top: 16px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+    #grafik { height: 300px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Şehir Hava Panosu abcd</h1>
+  <p class="kucuk">Altı şehir, yedi gün. Şehri seçin; tablo, grafik ve özet birlikte değişsin.</p>
+
+  <p id="durum">Veri hazırlanıyor...</p>
+
+  <label for="sehir">Şehir:</label>
+  <select id="sehir"></select>
+  <button id="sifirla-btn">Sıfırla</button>
+
+  <div class="kartlar">
+    <div class="kart"><div class="kucuk">En sıcak şehir</div><div id="sicak-kart" class="buyuk">-</div></div>
+    <div class="kart"><div class="kucuk">En soğuk şehir</div><div id="soguk-kart" class="buyuk">-</div></div>
+  </div>
+
+  <table id="tablo" hidden>
+    <thead><tr id="tablo-baslik"><th>Gün</th><th>Şehir</th><th>Sıcaklık</th><th>Ortalama (°C)</th></tr></thead>
+    <tbody id="tablo-govde"></tbody>
+  </table>
+
+  <div id="grafik"></div>
+  <p id="ozet" class="kucuk"></p>
+
+  <script src="script.js" type="module">
+  </script>
+</body>
+</html>

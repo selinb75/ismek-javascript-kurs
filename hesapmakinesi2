@@ -1,0 +1,119 @@
+// // }
+
+// const {
+//     stdin: stdin,  //giriş ve cıkış
+//         stdout: stdout
+// } = require('node:process')
+// const rl = readline.createInterface({
+//     input: process.stdin,  //giriş ve cıkış
+//         output: process.stdout
+// }); 
+// rl.question("2+2 FORMATINA UYGUN GİRİŞ YAPIN " , function(answer){
+//     let [a,open,b] = answer.split(" ")    //open değişkeni işlem türünü tutar :/*- gibi
+//     let sonuc;
+//     a = Number(a)
+//     b = Number(b)
+//     switch(open){
+//         case "+":
+//             sonuc = a+b
+//             break
+//         case "-":
+//             sonuc = a-b
+//             break
+//         case "*":
+//             sonuc = a*b
+//             break
+//         case "/":
+//             if(b==0){
+//                 console.log("HATA: İkinci sayı 0 olamaz.")
+//             }
+//             else{
+//                 sonuc = a/b
+//             }
+//             break
+//         default:
+//             console.log("Geçersiz işlem!")
+//             break
+//     }
+//     if(sonuc !== undefined){
+//         console.log("Sonuç:", sonuc);
+//     }
+//     rl.close()
+// })
+
+ //while donguus
+ const sleep = (milliseconds) => {
+    return new Promise(resolve => setTimeout(resolve, milliseconds));
+// };
+
+// async function whileloop(q = 10) {
+//     let sayac = 0;
+
+//     while (sayac < q) {
+//         console.log(`Sayaç: ${sayac}`);
+//         sayac = sayac + 1;
+//         await sleep(1000); //kodun belirli bir süre beklemesini sağlamak için 
+//     }
+// }
+
+// whileloop(10);
+// //  sayac=0 
+// //  while(sayac<=5){
+// //     console.log("sayac:", sayac);
+// //     sayac++    
+//  }
+// async function forloop(q = 10) {
+//      for (let i =0; i < q; i++) //for döngüsü ile sayacın 0 dan q ya kadar olan sayıları yazdırır forloop bizim isimlendirmemiz fonk ismi 
+//     {
+//          console.log(`Sayaç: ${i}`); 
+//          await sleep(1000); 
+//     }
+// }
+
+// forloop(10);
+// async function forloop2(q = 6) { 
+//     for (let i = 0; i < q; i++) {
+//         console.log(`Sayaç: ${i}`, i * 3);
+//     }
+// }
+
+// forloop2(6);
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function divisor(value) {
+    for (let i = 1; i <= value / 2; i++) {
+        if (value % i === 0) {
+            console.log(`Bölen: ${i}`);
+            await sleep(1000);
+        }
+    }
+}
+
+divisor(100);
+async function divisor2(a, b) {
+    for (let i = 2; i <=  Math.min(a, b); i++) { //1<=(50,100)  i:123..  a=100 b=50  50%2=0  tam  100%2=0     50%3=2    
+        if (a % i === 0 && b % i === 0) {
+            console.log(`Bölen: ${i}`);
+        }
+    } 
+}
+divisor2(100, 50);
+ // do while
+ async function dowhileloop(q) {
+        do {
+                      console.log(`count ${i}`);
+                       i++;
+                               await sleep(1000);
+                                   } while(i<q)
+                                    }
+ }
+
+async function name(q) {
+    do{
+       console.log(`okey`);
+    }while(3-q<3)
+} 
+name(2);
